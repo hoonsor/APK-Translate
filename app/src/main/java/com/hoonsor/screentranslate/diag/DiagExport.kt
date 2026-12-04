@@ -3,24 +3,18 @@ package com.hoonsor.screentranslate.diag
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import androidx.core.content.FileProvider
 import com.hoonsor.screentranslate.BuildConfig
 import com.hoonsor.screentranslate.Prefs
 import com.hoonsor.screentranslate.ProviderId
 import com.hoonsor.screentranslate.TranslatorAccessibilityService
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
-/** 匯出診斷報告：分享（Gmail、LINE、雲端硬碟…）、存成檔案、複製摘要 */
+/**
+ * 診斷報告：由 HLog.addSection 附進「問題排查紀錄」的匯出檔（分享、存檔都走 HLog，見 App.kt），
+ * 另提供「複製摘要」與設定頁狀態列。
+ */
 object DiagExport {
-
-    fun fileName(): String =
-        "ScreenTranslate-diag-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".txt"
 
     fun header(context: Context): String {
         val prefs = Prefs(context)
@@ -50,27 +44,6 @@ object DiagExport {
         DiagLog.flush()
         val text = DiagReport.build(header(context), DiagLog.readEvents(), includeRaw)
         return Redactor.redact(text, DiagLog.secrets())
-    }
-
-    /** 寫到 cache/export 並回傳系統分享選單的 Intent（在背景執行緒呼叫，再由畫面 startActivity） */
-    fun shareIntent(context: Context): Intent {
-        val dir = File(context.cacheDir, "export").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() } // 只留這次的匯出檔
-        val file = File(dir, fileName())
-        file.writeText(buildReport(context))
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.diagfiles", file)
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_SUBJECT, file.name)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return Intent.createChooser(send, "匯出診斷紀錄")
-    }
-
-    /** 寫進使用者用「存成檔案」選的位置（SAF） */
-    fun saveTo(context: Context, uri: Uri) {
-        context.contentResolver.openOutputStream(uri)?.use { it.write(buildReport(context).toByteArray()) }
-            ?: throw IllegalStateException("無法寫入選擇的位置")
     }
 
     /** 複製不含原始事件的摘要（可直接貼進對話） */

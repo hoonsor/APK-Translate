@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.hoonsor.screentranslate.diag.DiagLog
+import tw.hoonsor.log.HLog
 import com.hoonsor.screentranslate.diag.RunTrace
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,6 +42,8 @@ import kotlin.coroutines.resumeWithException
 class TranslatorAccessibilityService : AccessibilityService() {
 
     companion object {
+        private const val TAG = "A11y"
+
         @Volatile
         var instance: TranslatorAccessibilityService? = null
             private set
@@ -74,8 +77,11 @@ class TranslatorAccessibilityService : AccessibilityService() {
         translator = Translator(prefs)
         bubble = BubbleController(this, wm, prefs, onTap = this::onBubbleTap, onLongPress = this::onBubbleLongPress)
         instance = this
+        HLog.i(TAG, "無障礙服務已連上（小圓點設定：${if (prefs.bubbleEnabled) "開" else "關"}，模式 ${prefs.mode.name}）")
         if (prefs.bubbleEnabled) {
             runCatching { bubble?.show() }
+                .onSuccess { HLog.i(TAG, "小圓點已顯示") }
+                .onFailure { HLog.e(TAG, "小圓點顯示失敗", it) }
             prewarm()
         }
         refreshTile(this)
@@ -89,7 +95,9 @@ class TranslatorAccessibilityService : AccessibilityService() {
             prefs.fallback?.let { add(prefs.provider(it)) }
             if (prefs.mode == TranslateMode.COMIC) add(prefs.provider(prefs.vision))
         }.filter { it.isUsable }
-        return runCatching { LlmClient.prewarm(cfgs) }.getOrDefault(emptyList())
+        return runCatching { LlmClient.prewarm(cfgs) }
+            .onFailure { HLog.w(TAG, "連線預熱失敗", it) }
+            .getOrDefault(emptyList())
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -102,14 +110,18 @@ class TranslatorAccessibilityService : AccessibilityService() {
         dismissOverlay()
     }
 
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() {
+        HLog.w(TAG, "無障礙服務 onInterrupt")
+    }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        HLog.i(TAG, "無障礙服務 onUnbind（被關閉或被系統停用）")
         teardown()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        HLog.i(TAG, "無障礙服務 onDestroy")
         teardown()
         super.onDestroy()
     }
@@ -130,8 +142,12 @@ class TranslatorAccessibilityService : AccessibilityService() {
 
     fun setBubbleEnabled(enabled: Boolean) {
         prefs.bubbleEnabled = enabled
+        HLog.i(TAG, if (enabled) "小圓點開啟" else "小圓點關閉")
         if (enabled) {
-            runCatching { bubble?.show() }.onFailure { toast("無法顯示浮動按鈕：${it.message}") }
+            runCatching { bubble?.show() }.onFailure {
+                HLog.e(TAG, "小圓點顯示失敗", it)
+                toast("無法顯示浮動按鈕：${it.message}")
+            }
             prewarm()
         } else {
             job?.cancel()
@@ -163,6 +179,7 @@ class TranslatorAccessibilityService : AccessibilityService() {
 
     private fun onBubbleLongPress() {
         prefs.mode = if (prefs.mode == TranslateMode.FAST) TranslateMode.COMIC else TranslateMode.FAST
+        HLog.i(TAG, "長按切換模式：${prefs.mode.name}")
         bubble?.applyStyle()
         prewarm()
         val hint = if (prefs.mode == TranslateMode.COMIC) "（圖片 + OCR，較準、較慢）" else "（純文字，最快）"
@@ -350,6 +367,7 @@ class TranslatorAccessibilityService : AccessibilityService() {
             overlayShownAt = System.currentTimeMillis()
             bubble?.bringToFront()
         } catch (e: Exception) {
+            HLog.e(TAG, "無法顯示翻譯結果疊加層", e)
             toast("無法顯示翻譯結果：${e.message}")
         }
     }
@@ -383,7 +401,7 @@ class TranslatorAccessibilityService : AccessibilityService() {
             val gesture = GestureDescription.Builder()
                 .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs))
                 .build()
-            dispatchGesture(gesture, null, null)
+            if (!dispatchGesture(gesture, null, null)) HLog.w(TAG, "翻頁手勢重播被拒（dispatchGesture=false）")
             if (prefs.autoAfterSwipe && job?.isActive != true) {
                 delay(durationMs + prefs.swipeSettleMs)
                 if (overlay == null && bubble?.isShown == true) job = scope.launch { runTranslate("swipe") }

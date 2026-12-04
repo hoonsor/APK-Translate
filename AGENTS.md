@@ -74,7 +74,12 @@ app/src/main/java/com/hoonsor/screentranslate/
       ├── DiagLog.kt                    # JSONL 寫檔（files/diag，1 MB 輪替、單執行緒寫入、寫前遮蔽 key）、網路類型
       ├── DiagReport.kt                 # Redactor、統計報告（純 Kotlin，有單元測試）
       ├── DiagProbe.kt                  # 檢測所有引擎：模型列表、3 次文字翻譯、圖片輸入
-      └── DiagExport.kt                 # 報告標頭（環境、設定不含 key）、分享（FileProvider）、SAF 存檔、複製摘要
+      ├── DiagExport.kt                 # 報告標頭（環境、設定不含 key）、複製摘要、狀態列（v0.4.0 起分享／存檔改走 HLog）
+      └── DiagHLog.kt                   # 每筆診斷事件 → HLog 一行摘要（不含原文譯文，純 Kotlin 有測試）
+ ├── App.kt                             # Application（v0.4.0）：HLog.init、AutoBackup.logger、DiagLog.init、addSection、ensureScheduled
+ └── SettingsBackup.kt                  # 設定備份 JSON（不含 *_key、依 key 排序可重現）＋ScreenTranslateBackupSource
+app/src/main/java/tw/hoonsor/backup/    # hoonsor-kit android-auto-backup 1.1.0（不要在這裡改，改模組庫）
+app/src/main/java/tw/hoonsor/log/       # hoonsor-kit android-logkit 1.0.0（不要在這裡改，改模組庫）
 app/src/main/res/xml/accessibility_service_config.xml  # canTakeScreenshot、canPerformGestures
 app/src/main/AndroidManifest.xml
 .github/workflows/build.yml
@@ -157,7 +162,14 @@ docs/                                   # FEATURES、DESIGN、AGENT_API、agent-
 - 每筆呼叫記：`dns_ms`、`connect_ms`、`tls_ms`、`reused`、`upload_ms`、`server_ms`（送完請求→收到回應標頭，非串流時約等於模型處理時間）、`total_ms`、`http`、`usage`（原樣，含推理 tokens）、`reasoning_chars`、`x-ratelimit-*` 標頭、錯誤。
 - 隱私：不記 API key（寫入與匯出各遮蔽一次）；原文、譯文、模型回覆只在「紀錄包含畫面原文與譯文」開啟時記錄（預設關閉）。
 - v0.3.1 新增：`stages.early_ms`（點擊→先顯示快速譯文）、`stages.comic_ms`、`comic_limit_ms`、`comic_fast_first`、`early_shown`、`comic_upgraded`、`comic_timed_out`、`comic_upgrade_cancelled`、`fast_error`、`prewarm`（有預熱的主機）、`comic_parse`（漫畫模式解析失敗時的結構摘要：`has_json`、`keys`、`t_len`、`t_ids`、`t_dash`、`ocr_ids`；開了包含原文才有 `reply`）；呼叫被中止時 `cancelled: true`。
-- 分析流程：倬匯出 `ScreenTranslate-diag-*.txt` → 先看「翻譯統計」與「引擎呼叫統計」找慢的段落，再查原始 JSONL。
+- 分析流程：倬匯出 `ScreenTranslate-log-*.txt`（v0.4.0 起；舊版是 `ScreenTranslate-diag-*.txt`）→ 先看「螢幕翻譯診斷紀錄」段落的「翻譯統計」與「引擎呼叫統計」找慢的段落，再查原始 JSONL；服務被關、當機、小圓點消失看「APP Log」與「結束原因」。
+
+### 問題排查紀錄與自動備份（v0.4.0，hoonsor-kit）
+
+- **只有一個匯出入口**：設定頁「問題排查紀錄」的「分享 Log」「存成檔案」都走 `HLog.shareIntent`／`HLog.writeReport`。診斷紀錄（diag JSONL）保留原功能，由 `App.kt` 用 `HLog.addSection` 把 `DiagExport.buildReport` 附進同一個檔案；原本的 FileProvider（`.diagfiles`）與 `DiagExport.shareIntent/saveTo` 已移除。
+- `DiagLog.record` 每筆都經 `DiagHLog.summarize` 寫一行 HLog（**就算詳細診斷關著也寫**），只記結果、耗時、引擎、HTTP 代碼與錯誤，**不記原文、譯文、模型回覆**；寫前用 `Redactor` 遮 API key。
+- 記錄點：`TranslatorAccessibilityService` 連上／onUnbind／onDestroy／onInterrupt、小圓點顯示／隱藏與失敗、長按切模式、預熱失敗、疊加層顯示失敗、翻頁手勢被拒；`TranslateTileService.onClick`；更新檢查與安裝失敗；設定頁開啟；備份（`AutoBackup.logger`、還原、改資料夾）。新增功能時照這個原則加：服務啟停、外部呼叫失敗、所有 catch 到的例外；**不要記畫面文字與 API key**。
+- 自動備份：`SettingsBackup`（SharedPreferences `settings` 全部項目，`*_key` 不備份也不還原）；JSON 依 key 排序、不寫匯出時間（AutoBackup 用 SHA-256 判斷要不要另存）；改格式時加 `format` 版號並保留舊版解析。
 
 ## 6. 絕對不要重踩的坑
 

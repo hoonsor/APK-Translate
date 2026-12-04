@@ -80,6 +80,11 @@ import com.hoonsor.screentranslate.diag.DiagLog
 import com.hoonsor.screentranslate.diag.DiagProbe
 import com.hoonsor.screentranslate.update.AutoUpdateCheck
 import com.hoonsor.screentranslate.update.UpdateCard
+import tw.hoonsor.backup.AutoBackup
+import tw.hoonsor.log.HLog
+import android.app.Activity
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -106,6 +111,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val prefs = Prefs(this)
         DiagLog.init(this)
+        HLog.i("UI", "開啟設定頁")
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -190,6 +196,7 @@ private fun SettingsScreen(prefs: Prefs, tick: Int) {
             BehaviorCard(prefs, serviceOn)
             EngineCard(prefs)
             ColorOsCard(activity)
+            BackupCard(tick)
             DiagCard(prefs, tick)
             UpdateCard()
             Text(
@@ -603,27 +610,37 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
     var msgOk by remember { mutableStateOf(true) }
     var confirmClear by remember { mutableStateOf(false) }
 
+    var logStatus by remember { mutableStateOf("") }
+    var exporting by remember { mutableStateOf(false) }
     LaunchedEffect(tick, refresh) {
         status = withContext(Dispatchers.IO) { runCatching { DiagExport.statusLine() }.getOrElse { "讀取失敗：${it.message}" } }
+        logStatus = withContext(Dispatchers.IO) { runCatching { HLog.statusText(context) }.getOrElse { "讀取失敗：${it.message}" } }
     }
 
+    // 唯一的匯出入口：HLog 匯出檔（APP 版本、手機背景限制、結束原因、APP Log）＋診斷紀錄（統計與原始事件，App.kt 用 addSection 附上）
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { DiagExport.saveTo(context, uri) } }
+            exporting = true
+            val r = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)!!.use { HLog.writeReport(context, it) } }
+            }
+            exporting = false
             msgOk = r.isSuccess
             msg = if (r.isSuccess) "已存檔" else "存檔失敗：${r.exceptionOrNull()?.message}"
         }
     }
 
-    SectionCard("診斷紀錄（匯出給 AI 分析）") {
+    SectionCard("問題排查紀錄（匯出給 AI 分析）") {
         Text(
-            "記錄每次翻譯的各段耗時（截圖、OCR、上傳、伺服器處理）、引擎呼叫結果、錯誤與 tokens 用量。" +
-                "不記錄 API key；匯出時會再遮蔽一次。",
+            "出問題時按「分享 Log」或「存成檔案」，把一個文字檔交給 AI 排查。內容含 App 版本、手機背景限制、最近的結束原因、" +
+                "無障礙服務與小圓點啟停、每次翻譯的各段耗時（截圖、OCR、上傳、伺服器處理）、引擎呼叫結果、錯誤與 tokens 用量。" +
+                "不記錄 API key，身分證、手機、Email 會自動遮罩；只存在手機上。",
             color = TextLo, fontSize = 13.sp, lineHeight = 19.sp,
         )
-        Text(status, color = TextHi, fontSize = 14.sp)
-        LabeledSwitch("記錄診斷資訊", enabled) {
+        Text("App Log：$logStatus", color = TextHi, fontSize = 14.sp)
+        Text("診斷紀錄：$status", color = TextHi, fontSize = 14.sp)
+        LabeledSwitch("記錄詳細診斷資訊（每次翻譯的分段耗時與呼叫細節）", enabled) {
             enabled = it
             prefs.diagEnabled = it
         }
@@ -666,13 +683,15 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
         probeMsg?.let { Text(it, color = Teal, fontSize = 13.sp, lineHeight = 18.sp) }
         HorizontalDivider(color = SurfaceHi)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
+            Button(enabled = !exporting, onClick = {
                 scope.launch {
-                    runCatching { context.startActivity(withContext(Dispatchers.IO) { DiagExport.shareIntent(context) }) }
+                    exporting = true
+                    runCatching { context.startActivity(withContext(Dispatchers.IO) { HLog.shareIntent(context) }) }
                         .onFailure { msgOk = false; msg = "分享失敗：${it.message}" }
+                    exporting = false
                 }
-            }) { Text("分享紀錄") }
-            OutlinedButton(onClick = { saveLauncher.launch(DiagExport.fileName()) }) { Text("存成檔案") }
+            }) { Text(if (exporting) "整理中…" else "分享 Log") }
+            OutlinedButton(enabled = !exporting, onClick = { saveLauncher.launch(HLog.exportName(context)) }) { Text("存成檔案") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
@@ -689,10 +708,11 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
                 if (!confirmClear) {
                     confirmClear = true
                     msgOk = false
-                    msg = "再按一次「清除紀錄」確認（無法復原）"
+                    msg = "再按一次「清除紀錄」確認（App Log 與診斷紀錄都會清除，無法復原）"
                 } else {
                     confirmClear = false
                     DiagLog.clear()
+                    HLog.clear(context)
                     msgOk = true
                     msg = "已清除"
                     refresh++
@@ -700,5 +720,96 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
             }) { Text(if (confirmClear) "確認清除" else "清除紀錄", color = Rose) }
         }
         msg?.let { Text(it, color = if (msgOk) Teal else Rose, fontSize = 13.sp) }
+    }
+}
+
+// ── 6. 每日自動備份 ────────────────────────────────────
+
+/** 每日自動備份設定：開關、狀態、立即備份、從備份檔還原、自選備份資料夾（API key 不備份） */
+@Composable
+private fun BackupCard(tick: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    var on by remember { mutableStateOf(AutoBackup.isEnabled(context)) }
+    var busy by remember { mutableStateOf(false) }
+    val status = remember(tick, refresh, on, busy) { AutoBackup.statusText(context) }
+    var folder by remember(tick, refresh) { mutableStateOf(AutoBackup.folderLabel(context, ScreenTranslateBackupSource())) }
+    var custom by remember(tick, refresh) { mutableStateOf(AutoBackup.customFolder(context) != null) }
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreUri = uri }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree == null) return@rememberLauncherForActivityResult
+        runCatching { AutoBackup.setCustomFolder(context, tree) }
+            .onSuccess {
+                folder = AutoBackup.folderLabel(context, ScreenTranslateBackupSource())
+                custom = true
+                HLog.i("Backup", "改用自選備份資料夾")
+                Toast.makeText(context, "之後備份到：$folder", Toast.LENGTH_LONG).show()
+            }
+            .onFailure {
+                HLog.e("Backup", "自選備份資料夾失敗", it)
+                Toast.makeText(context, "無法使用這個資料夾：${it.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    SectionCard("每日自動備份") {
+        LabeledSwitch("每天自動備份設定", on) {
+            on = it
+            AutoBackup.setEnabled(context, it)
+        }
+        Text(
+            "備份到 $folder，可用 Dropsync 同步到 Dropbox。內容沒變就不另存，只留最近 ${AutoBackup.KEEP} 份；API key 不備份（換手機後要重新填）。",
+            color = TextLo, fontSize = 13.sp, lineHeight = 19.sp,
+        )
+        Text(status, color = TextHi, fontSize = 14.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = !busy, onClick = {
+                busy = true
+                AutoBackup.runNowAsync(context) { err ->
+                    (context as? Activity)?.runOnUiThread {
+                        busy = false
+                        Toast.makeText(context, err?.let { "備份失敗：$it" } ?: "已備份", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }) { Text(if (busy) "備份中…" else "立即備份") }
+            OutlinedButton(onClick = { pickFile.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }) {
+                Text("從備份檔還原")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { pickFolder.launch(null) }) { Text("選擇備份資料夾") }
+            if (custom) OutlinedButton(onClick = {
+                AutoBackup.setCustomFolder(context, null)
+                folder = AutoBackup.folderLabel(context, ScreenTranslateBackupSource())
+                custom = false
+                HLog.i("Backup", "改回預設備份資料夾")
+                refresh++
+            }) { Text("改回預設資料夾") }
+        }
+    }
+
+    restoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restoreUri = null },
+            title = { Text("用備份檔取代目前設定？") },
+            text = { Text("浮動按鈕、翻譯模式、引擎網址與模型、診斷紀錄等設定會換成備份檔的內容；API key 不受影響。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    restoreUri = null
+                    val r = runCatching { context.contentResolver.openInputStream(uri)!!.use { SettingsBackup.import(context, it) } }
+                    r.exceptionOrNull()?.let { HLog.e("Backup", "還原失敗", it) }
+                    Toast.makeText(
+                        context,
+                        r.fold({ "已還原 $it 項設定" }, { "還原失敗：${it.message}" }),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    if (r.isSuccess) {
+                        TranslatorAccessibilityService.instance?.refreshBubbleStyle()
+                        (context as? Activity)?.recreate() // 畫面上的欄位重新讀設定
+                    }
+                }) { Text("還原") }
+            },
+            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("取消") } },
+        )
     }
 }

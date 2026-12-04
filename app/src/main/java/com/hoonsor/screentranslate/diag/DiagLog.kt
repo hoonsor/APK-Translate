@@ -1,5 +1,6 @@
 package com.hoonsor.screentranslate.diag
 
+import tw.hoonsor.log.HLog
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -42,6 +43,12 @@ object DiagLog {
     private val previous get() = File(dir, "diag.1.jsonl")
 
     fun record(type: String, data: JSONObject) {
+        // 問題排查紀錄（HLog）一律記一行摘要（不含原文譯文），就算診斷紀錄關著也記：出問題時至少知道發生了什麼
+        runCatching {
+            DiagHLog.summarize(type, data)?.let { l ->
+                HLog.log(l.level, l.tag, Redactor.redact(l.msg, secrets()), null)
+            }
+        }
         if (dir == null || !enabled) return
         data.put("type", type)
         data.put("ts", now())

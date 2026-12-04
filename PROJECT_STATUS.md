@@ -3,7 +3,8 @@
 - **目前版本**：v0.3.1（正式 Release，2026/11/10 倬實測同意後發布）
 - **狀態**：倬已安裝試用（2026/11/09 回報）：翻譯一次約 8～15 秒，太慢。v0.3.0 加入診斷紀錄，等倬匯出紀錄後分析
 - **目標機型**：OPPO Reno 14F（ColorOS）
-- **最後更新**：2026/11/09（診斷紀錄）
+- **開發中**：v0.4.0（branch `feat/logkit-backup`，尚未合併、尚未打 tag）：每日自動備份＋自選備份資料夾、問題排查紀錄（HLog＋診斷紀錄合併匯出）
+- **最後更新**：2026/12/05（自動備份與問題排查紀錄）
 - **下載**：正式版 [Releases](https://github.com/hoonsor/APK-Translate/releases)（`ScreenTranslate-vX.Y.Z.apk`）；測試版 `https://github.com/hoonsor/APK-Translate/releases/download/latest/ScreenTranslate-latest.apk`
 
 ## 發布與手機端更新
@@ -53,6 +54,14 @@
 - [x] 漫畫模式解析失敗時記結構摘要（comic_parse）；報告新增「看到第一個譯文」與漫畫模式成功／逾時統計（2026/11/09）
 - [x] 倬實機驗證：「速度快多了」（2026/11/10），推正式 tag `v0.3.1`
 
+### v0.4.0（自動備份與問題排查紀錄，hoonsor-kit）
+- [x] 每日自動備份設定（android-auto-backup 1.1.0）：`Documents/HoonsorBackup/ScreenTranslate/`，API key 不備份，輸出可重現（2026/12/05）
+- [x] 自選備份資料夾／改回預設、立即備份、從備份檔還原（2026/12/05）
+- [x] 問題排查紀錄（android-logkit 1.0.0）：App 類別、HLogProvider、記錄點；診斷紀錄併入同一個匯出檔，移除舊的 FileProvider 匯出（2026/12/05）
+- [x] 單元測試：SettingsBackupTest 5 項、DiagHLogTest 4 項、HLogTest（2026/12/05）
+- [ ] 模擬器驗證（主線統一做）
+- [ ] 實機驗證（見「待實機驗證」v0.4.0 段）
+
 ### 待規劃
 - [ ] 依實測調整對話框合併參數與字級
 - [ ] 譯文歷史紀錄（可複製）
@@ -62,6 +71,16 @@
 - [x] AGENTS.md、CLAUDE.md、docs/（FEATURES、DESIGN、AGENT_API、agent-manifest.json）、README 使用說明（2026/10/13）
 
 ## 待實機驗證（Reno 14F）
+
+v0.4.0（2026/12/05）：
+- [ ] 設定頁「每日自動備份」→「選擇備份資料夾」→ 選一個資料夾（例如 Dropbox 同步資料夾）→ 卡片顯示新位置 →「立即備份」→ 該資料夾出現 `ScreenTranslate-*.json`（模擬器選資料夾會讓 System UI ANR，所以只能實機驗）
+- [ ] 「改回預設資料夾」後再「立即備份」→ `Documents/HoonsorBackup/ScreenTranslate/` 出現新檔
+- [ ] 「從備份檔還原」：改一個設定 → 還原 → 設定回到備份內容、API key 仍在
+- [ ] 「問題排查紀錄」→「存成檔案」選位置 → 檔案可開，內含 App Log 與「螢幕翻譯診斷紀錄」段落、沒有 API key
+- [ ] 「分享 Log」→ 分享到 LINE、雲端硬碟，對方收得到 `ScreenTranslate-log-*.txt`
+- [ ] 隔天確認自動備份有跑（卡片狀態列顯示上次備份時間）
+
+v0.1.0：
 
 v0.1.0 全部項目都還沒實機確認：
 
@@ -103,9 +122,10 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.3.0 | 診斷紀錄 | ✅ 分段計時、引擎呼叫紀錄、檢測所有引擎、匯出（2026/11/09） | 倬實測翻譯 8～15 秒，要先有數據才知道慢在哪 |
 | v0.3.1 | 漫畫模式先快後準 | ✅ 快速譯文先顯示、視覺模型時限、連線預熱、解析失敗診斷（2026/11/09） | 實測慢的全是漫畫模式的 MiniMax |
 | v0.3.x | 加速（續） | 依新紀錄決定：MiniMax 為何沒譯文（改提示詞或換視覺模型，換預設模型先問倬）、Groq `reasoning_effort` 再調低、429 立即換備援、串流顯示 | 先看數據再改 |
-| v0.4.0 | 安全與穩定 | API key 改 Keystore AES-GCM；健康檢查頁（無障礙、受限設定、電池最佳化、ColorOS 自啟動／關聯啟動、立即測試）；AI 預設值是否對齊標準（先問倬） | 實機發現 ColorOS 問題時，有健康檢查頁才好引導 |
-| v0.5.0 | 備份 | 設定匯出／匯入 zip（分享、SAF 儲存、匯入合併／取代、匯入前自動備份、可復原）；API key 是否納入備份（先問倬） | Agent API 的 `backup_*` 動作依賴它 |
-| v0.6.0 | Agent API v1 | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
+| v0.4.0 | 自動備份與問題排查紀錄 | 🟡 每日自動備份＋自選資料夾＋還原、HLog 與診斷紀錄合併匯出（2026/12/05，待驗證） | 倬要求全部 APP 統一有每日備份與可匯出的 Log |
+| v0.5.0 | 安全與穩定 | API key 改 Keystore AES-GCM；健康檢查頁（無障礙、受限設定、電池最佳化、ColorOS 自啟動／關聯啟動、立即測試）；AI 預設值是否對齊標準（先問倬） | 實機發現 ColorOS 問題時，有健康檢查頁才好引導 |
+| v0.6.0 | 備份（續） | 手動分享備份檔、匯入合併、匯入前自動備份可復原（v0.4.0 已有每日自動備份與取代式還原；API key 決定不備份） | Agent API 的 `backup_*` 動作依賴它 |
+| v0.7.0 | Agent API v1 | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
 | 之後 | 功能 | 譯文歷史（可複製）、選取區域翻譯、APK 瘦身（OCR 語言可選）、純邏輯 JVM 測試（OCR 合併、JSON 解析） | 依倬實際使用需求排序 |
 
 ## 版本歷程
@@ -113,6 +133,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.4.0 | 2026/12/05 | feat/logkit-backup | 每日自動備份設定（不含 API key）、自選備份資料夾、立即備份、從備份檔還原；問題排查紀錄：App Log（無障礙服務與小圓點啟停、翻譯結果、引擎失敗、更新、當機與結束原因）＋診斷紀錄合併成一個匯出檔 | 倬要求每個 APP 都有每日自動備份（資料夾可自選）與一鍵匯出給 AI 排查的 Log |
 | v0.3.1 | 2026/11/09 | （本次） | 漫畫模式先快後準：快速譯文先顯示、視覺模型 15 秒時限（可調）、關閉即取消、結果快取；連線預熱；解析失敗診斷 | 診斷紀錄顯示漫畫模式等 MiniMax 9.7～60 秒且沒拿到譯文，Groq 只要約 1 秒 |
 | v0.3.0 | 2026/11/09 | `7c2ae34` | 新增診斷紀錄：每次翻譯的分段耗時、引擎呼叫、錯誤、tokens；「檢測所有引擎」；分享／存檔／複製摘要；結果標籤顯示分段耗時 | 倬實測一次翻譯要 8～15 秒，要一次匯出完整資訊給 AI 判斷慢在哪 |
 | v0.2.0 | 2026/10/18 | （本次） | 改用共用簽章 hoonsor-release.jks，簽章檔與密碼移出 repo；GitHub Actions 推 tag 發布正式 Release | 倬的共用簽章標準；repo 公開不能放簽章；手機要能不接線更新 |
@@ -125,6 +146,20 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026-12-05 — 電腦 A（家裡）
+- **完成**：v0.4.0（branch `feat/logkit-backup`，worktree `D:\dev\wt\APK-Translate-logkit`）：安裝 hoonsor-kit android-auto-backup 1.1.0、android-logkit 1.0.0；新增 `App.kt`（Application）、`SettingsBackup.kt`、`diag/DiagHLog.kt`；設定頁新增「每日自動備份」卡片，「診斷紀錄」卡片改成「問題排查紀錄」；記錄點加在無障礙服務、快速設定、更新、備份。`testDebugUnitTest` 與 `assembleDebug` 通過。
+- **決定＋原因**：
+  - 既有 `diag/` 不拆：它的統計報告（百分位、引擎呼叫分析）是專門為翻譯速度做的，HLog 沒有。做法是兩邊接起來：① `DiagLog.record` 每筆都寫一行 HLog 摘要（不含原文譯文，診斷關著也寫）；② `App.kt` 用 `HLog.addSection` 把 `DiagExport.buildReport` 附進 HLog 匯出檔。設定頁只留 HLog 的「分享 Log」「存成檔案」一個入口，「複製摘要」與「檢測所有引擎」保留。
+  - 移除舊的 FileProvider（`.diagfiles`）與 `DiagExport.shareIntent/saveTo/fileName`：已沒有呼叫端，留著就是兩套匯出；`res/xml/diag_paths.xml` 移到 `_trash/res-xml/`。
+  - 備份只含設定、**API key 不備份**（模組規則：金鑰不寫進備份）；還原時也不動 API key。格式用自訂 JSON（每項帶型別），依 key 排序、不寫時間，內容沒變就不另存。
+  - 還原是「取代」（清掉非 key 設定再寫入），之後 `recreate()` 讓畫面重讀設定，並呼叫 `refreshBubbleStyle()`。
+  - 加 `RECEIVE_BOOT_COMPLETED`，開機後保留每日排程。
+  - Kotlin 檔內用完整名稱 `tw.hoonsor.log.HLog.i(...)` 在 `com.hoonsor.screentranslate` 套件內編譯失敗（Unresolved reference 'tw'），一律改用 import。
+- **放棄＋原因**：讓 DiagLog 改寫到 HLog 檔（只留一套檔案）：診斷 JSONL 要給 `DiagReport` 做統計，HLog 是純文字行，硬塞會失去統計功能。把備份做成 zip：只有一個設定檔，JSON 就夠，也方便人看。
+- **未完成**：模擬器驗證（主線做）；實機驗證（見「待實機驗證」v0.4.0）；尚未 push、合併、打 tag（主線做）。
+- **下一步**：主線模擬器驗證 → 合併 main → 推 `v0.4.0` tag（CI 檢查 tag 與 versionName 一致，versionCode 5）。
+- **環境注意**：無新增環境變數。本機建置 `JAVA_HOME=C:/Users/hoonsor/.jdks/jbr-21.0.11`，`./gradlew :app:testDebugUnitTest :app:assembleDebug`。
 
 ### 2026/10/09 — Claude 雲端工作階段（非 A／B 電腦）
 - **完成**：v0.1.0 全部程式、GitHub Actions、README、PROJECT_STATUS；首次 CI 編譯成功並發佈 `latest`。

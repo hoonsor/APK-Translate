@@ -6,8 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- App 內更新：用 PackageInstaller 安裝從 GitHub Releases 下載的新版 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 每日自動備份：開機後保留排程 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -63,15 +66,21 @@
             android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
 
-        <!-- 診斷紀錄匯出：讓分享對象（Gmail、LINE、雲端硬碟）讀取匯出檔 -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.diagfiles"
+        <!-- 每日自動備份設定（hoonsor-kit android-auto-backup）：寫到 Documents/HoonsorBackup/ScreenTranslate/（或自選資料夾），API key 不備份 -->
+        <meta-data
+            android:name="tw.hoonsor.backup.SOURCE"
+            android:value="com.hoonsor.screentranslate.ScreenTranslateBackupSource" />
+        <service
+            android:name="tw.hoonsor.backup.BackupJobService"
             android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/diag_paths" />
-        </provider>
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- 問題排查紀錄（hoonsor-kit android-logkit）：匯出檔的唯讀分享（只開放 cache/hlog-export/ 的匯出檔）；
+             診斷紀錄（diag/）也附在同一個匯出檔，原本的 FileProvider（.diagfiles）已移除 -->
+        <provider
+            android:name="tw.hoonsor.log.HLogProvider"
+            android:authorities="${applicationId}.hlog"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

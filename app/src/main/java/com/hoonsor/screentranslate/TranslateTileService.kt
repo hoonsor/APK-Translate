@@ -1,5 +1,6 @@
 package com.hoonsor.screentranslate
 
+import tw.hoonsor.log.HLog
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
@@ -18,6 +19,7 @@ class TranslateTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val svc = TranslatorAccessibilityService.instance
+        HLog.i("Tile", "快速設定開關被點（服務${if (svc == null) "未啟用" else "執行中"}）")
         if (svc == null) {
             // 無障礙服務尚未啟用：開啟 App 設定頁引導
             openSettings()

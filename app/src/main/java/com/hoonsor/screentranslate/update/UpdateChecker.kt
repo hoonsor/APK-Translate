@@ -1,5 +1,6 @@
 package com.hoonsor.screentranslate.update
 
+import tw.hoonsor.log.HLog
 import android.content.Context
 import android.util.Log
 import com.hoonsor.screentranslate.BuildConfig
@@ -49,6 +50,7 @@ object UpdateChecker {
             if (VersionCompare.isNewer(release.tag, currentVersion)) CheckResult.Available(release) else CheckResult.UpToDate
         } catch (e: Exception) {
             Log.w(TAG, "檢查更新失敗", e)
+            HLog.w("Update", "檢查更新失敗", e)
             CheckResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
