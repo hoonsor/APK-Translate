@@ -155,7 +155,7 @@ v0.1.0 全部項目都還沒實機確認：
   - 備份只含設定、**API key 不備份**（模組規則：金鑰不寫進備份）；還原時也不動 API key。格式用自訂 JSON（每項帶型別），依 key 排序、不寫時間，內容沒變就不另存。
   - 還原是「取代」（清掉非 key 設定再寫入），之後 `recreate()` 讓畫面重讀設定，並呼叫 `refreshBubbleStyle()`。
   - 加 `RECEIVE_BOOT_COMPLETED`，開機後保留每日排程。
-  - Kotlin 檔內用完整名稱 `tw.hoonsor.log.HLog.i(...)` 在 `com.hoonsor.screentranslate` 套件內編譯失敗（Unresolved reference 'tw'），一律改用 import。
+  - Kotlin 檔內用完整名稱 `tw.hoonsor.log.HLog.i(...)` 在 `com.hoonsor.screentranslate` 套件內編譯失敗（Unresolved reference 'tw'，原因未查明；同一次建置 App.kt 用 import 的沒問題），一律改用 import。
 - **放棄＋原因**：讓 DiagLog 改寫到 HLog 檔（只留一套檔案）：診斷 JSONL 要給 `DiagReport` 做統計，HLog 是純文字行，硬塞會失去統計功能。把備份做成 zip：只有一個設定檔，JSON 就夠，也方便人看。
 - **未完成**：模擬器驗證（主線做）；實機驗證（見「待實機驗證」v0.4.0）；尚未 push、合併、打 tag（主線做）。
 - **下一步**：主線模擬器驗證 → 合併 main → 推 `v0.4.0` tag（CI 檢查 tag 與 versionName 一致，versionCode 5）。
