@@ -612,9 +612,14 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
 
     var logStatus by remember { mutableStateOf("") }
     var exporting by remember { mutableStateOf(false) }
+    var uploadStatus by remember { mutableStateOf("") }
+    var autoUpload by remember { mutableStateOf(HLog.isAutoUpload(context)) }
     LaunchedEffect(tick, refresh) {
         status = withContext(Dispatchers.IO) { runCatching { DiagExport.statusLine() }.getOrElse { "讀取失敗：${it.message}" } }
         logStatus = withContext(Dispatchers.IO) { runCatching { HLog.statusText(context) }.getOrElse { "讀取失敗：${it.message}" } }
+        uploadStatus = withContext(Dispatchers.IO) {
+            runCatching { HLog.uploadStatusText(context) + "\n上傳到：" +HLog.uploadFolderLabel(context) }.getOrElse { "讀取失敗：${it.message}" }
+        }
     }
 
     // 唯一的匯出入口：HLog 匯出檔（APP 版本、手機背景限制、結束原因、APP Log）＋診斷紀錄（統計與原始事件，App.kt 用 addSection 附上）
@@ -633,13 +638,14 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
 
     SectionCard("問題排查紀錄（匯出給 AI 分析）") {
         Text(
-            "出問題時按「分享 Log」或「存成檔案」，把一個文字檔交給 AI 排查。內容含 App 版本、手機背景限制、最近的結束原因、" +
+            "出問題時按「傳給 Claude」（直接存進備份資料夾），或「分享 Log」「存成檔案」，把一個文字檔交給 AI 排查。內容含 App 版本、手機背景限制、最近的結束原因、" +
                 "無障礙服務與小圓點啟停、每次翻譯的各段耗時（截圖、OCR、上傳、伺服器處理）、引擎呼叫結果、錯誤與 tokens 用量。" +
                 "不記錄 API key，身分證、手機、Email 會自動遮罩；只存在手機上。",
             color = TextLo, fontSize = 13.sp, lineHeight = 19.sp,
         )
         Text("App Log：$logStatus", color = TextHi, fontSize = 14.sp)
         Text("診斷紀錄：$status", color = TextHi, fontSize = 14.sp)
+        Text(uploadStatus, color = TextHi, fontSize = 14.sp)
         LabeledSwitch("記錄詳細診斷資訊（每次翻譯的分段耗時與呼叫細節）", enabled) {
             enabled = it
             prefs.diagEnabled = it
@@ -682,17 +688,36 @@ private fun DiagCard(prefs: Prefs, tick: Int) {
         }
         probeMsg?.let { Text(it, color = Teal, fontSize = 13.sp, lineHeight = 18.sp) }
         HorizontalDivider(color = SurfaceHi)
+        Button(modifier = Modifier.fillMaxWidth(), enabled = !exporting, onClick = {
+            exporting = true
+            HLog.uploadAsync(context, HLog.REASON_MANUAL) { name, err ->
+                scope.launch {
+                    exporting = false
+                    refresh++
+                    msgOk = err == null
+                    msg = if (err == null) "已存成 $name，Dropsync 同步後 Claude 就能讀" else "上傳失敗：$err"
+                }
+            }
+        }) { Text(if (exporting) "整理中…" else "傳給 Claude") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !exporting, onClick = {
+            OutlinedButton(enabled = !exporting, onClick = {
                 scope.launch {
                     exporting = true
                     runCatching { context.startActivity(withContext(Dispatchers.IO) { HLog.shareIntent(context) }) }
                         .onFailure { msgOk = false; msg = "分享失敗：${it.message}" }
                     exporting = false
                 }
-            }) { Text(if (exporting) "整理中…" else "分享 Log") }
+            }) { Text("分享 Log") }
             OutlinedButton(enabled = !exporting, onClick = { saveLauncher.launch(HLog.exportName(context)) }) { Text("存成檔案") }
         }
+        LabeledSwitch("自動傳給 Claude", autoUpload) {
+            autoUpload = it
+            HLog.setAutoUpload(context, it)
+        }
+        Text(
+            "每天一次，閃退或沒有回應後下次打開也會自動傳。存在跟每日備份同一個資料夾，只留最近 ${HLog.UPLOAD_KEEP} 份。",
+            color = TextLo, fontSize = 12.sp, lineHeight = 17.sp,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
                 scope.launch {

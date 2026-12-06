@@ -180,6 +180,8 @@ v0.2.0 起，正式版由 GitHub Actions 編譯、用共用金鑰 `hoonsor-relea
 1. 照平常方式使用幾次，問題發生後盡快匯出（App Log 約 1 MB、診斷紀錄約 2 MB 後會覆蓋舊的）。
 2. 想查引擎速度時按 **檢測所有引擎**：每個填了 key 的引擎會取得模型列表、連續測 3 次翻譯、測試能不能讀圖片（約 10～60 秒，用掉少量額度）。
 3. 按 **分享 Log** 傳到 LINE、Gmail 或雲端硬碟，或按 **存成檔案** 選位置存成文字檔；只想貼文字給 AI 時按 **複製摘要**（只有診斷統計）。
+4. **傳給 Claude（v0.5.0 起）**：按「傳給 Claude」，完整報告會存成 `ScreenTranslate-log-yyyyMMdd-HHmmss.txt`，放在跟每日備份同一個資料夾（預設 `Documents/HoonsorBackup/ScreenTranslate/`，或你自選的備份資料夾），每個 APP 只留最近 5 份。手機上的 Dropsync 要同步這個資料夾，電腦上的 Claude 才讀得到。
+5. **自動傳給 Claude**（預設開）：每天一次；閃退或沒有回應後下次打開也會自動傳。可在同一張卡片關掉。
 4. 把檔案交給 Claude 分析。檔案裡有：App 版本、手機型號、電池最佳化與背景限制、最近的結束原因、App Log、診斷統計與原始事件、logcat。
 
 - 「紀錄包含畫面原文與譯文」預設關閉；要查翻譯品質或格式錯誤時才打開，匯出前確認沒有個資或公務資料。
@@ -261,13 +263,14 @@ app/src/main/java/com/hoonsor/screentranslate/
  ├── App.kt                             # Application：HLog 初始化、診斷紀錄附進匯出檔、排程每日備份
  ├── SettingsBackup.kt                  # 設定備份格式（不含 API key）＋每日自動備份 Source
  └── diag/                              # 診斷紀錄：計時、JSONL 紀錄、報告、引擎檢測；DiagHLog 把每筆摘要寫進 HLog
-app/src/main/java/tw/hoonsor/           # 共用模組（hoonsor-kit）：backup/（android-auto-backup 1.1.0）、log/（android-logkit 1.0.0）
+app/src/main/java/tw/hoonsor/           # 共用模組（hoonsor-kit）：backup/（android-auto-backup 1.1.0）、log/（android-logkit 1.1.0）
 .github/workflows/build.yml             # 自動編譯與發佈 APK
 gradlew、gradle/wrapper/                # Gradle Wrapper 8.11.1
 ```
 
 ## 🔄 最新更新 (Recent Updates)
 
+- **v0.5.0**（2026/12/06）：問題排查紀錄加「傳給 Claude」（Log 直接存進備份資料夾，Dropsync 同步）與「自動傳給 Claude」開關（android-logkit 1.1.0）
 - **v0.4.0**（2026/12/05）：每日自動備份設定（API key 不備份）、可自選備份資料夾、從備份檔還原；「問題排查紀錄」：App Log（服務啟停、翻譯結果、引擎失敗、當機原因）與診斷紀錄合併成一個匯出檔，分享或存檔。
 - **v0.3.1**（2026/11/09）：漫畫模式改成「先快後準」：先顯示快速譯文、視覺模型回來再換；視覺模型等待上限（預設 15 秒）；連線預熱，第一次翻譯快約 1 秒；漫畫模式解析失敗會記下原因。
 - **v0.3.0**（2026/11/09）：新增診斷紀錄：記錄各段耗時、引擎呼叫、錯誤與 tokens，可分享、存檔或複製摘要；「檢測所有引擎」一次測模型列表、翻譯速度與圖片輸入；翻譯結果標籤顯示分段耗時。

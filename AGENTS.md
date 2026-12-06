@@ -79,7 +79,7 @@ app/src/main/java/com/hoonsor/screentranslate/
  ├── App.kt                             # Application（v0.4.0）：HLog.init、AutoBackup.logger、DiagLog.init、addSection、ensureScheduled
  └── SettingsBackup.kt                  # 設定備份 JSON（不含 *_key、依 key 排序可重現）＋ScreenTranslateBackupSource
 app/src/main/java/tw/hoonsor/backup/    # hoonsor-kit android-auto-backup 1.1.0（不要在這裡改，改模組庫）
-app/src/main/java/tw/hoonsor/log/       # hoonsor-kit android-logkit 1.0.0（不要在這裡改，改模組庫）
+app/src/main/java/tw/hoonsor/log/       # hoonsor-kit android-logkit 1.1.0（不要在這裡改，改模組庫）
 app/src/main/res/xml/accessibility_service_config.xml  # canTakeScreenshot、canPerformGestures
 app/src/main/AndroidManifest.xml
 .github/workflows/build.yml

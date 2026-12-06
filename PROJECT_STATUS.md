@@ -62,6 +62,12 @@
 - [ ] 模擬器驗證（主線統一做）
 - [ ] 實機驗證（見「待實機驗證」v0.4.0 段）
 
+### v0.5.0（傳給 Claude，Log 自動上傳）
+- [x] android-logkit 1.0.0 → 1.1.0；問題排查紀錄卡片加主要按鈕「傳給 Claude」、上傳狀態與資料夾、「自動傳給 Claude」開關（2026/12/06）
+- [x] 沒有語音動作：APP 還沒實作 Agent API（只有規劃版 manifest），不加 `log_upload`；v0.6 實作 Agent API 時一併加
+- [ ] 模擬器驗證（主線統一做）
+- [ ] 實機驗證（見「待實機驗證」v0.5.0 段）
+
 ### 待規劃
 - [ ] 依實測調整對話框合併參數與字級
 - [ ] 譯文歷史紀錄（可複製）
@@ -71,6 +77,10 @@
 - [x] AGENTS.md、CLAUDE.md、docs/（FEATURES、DESIGN、AGENT_API、agent-manifest.json）、README 使用說明（2026/10/13）
 
 ## 待實機驗證（Reno 14F）
+
+v0.5.0（2026/12/06）：
+- [ ] 設定頁 › 問題排查紀錄 → 按「傳給 Claude」→ 顯示「已存成 ScreenTranslate-log-….txt」，備份資料夾（預設 `Documents/HoonsorBackup/ScreenTranslate/`）出現該檔，Dropsync 同步到 Dropbox 後電腦看得到
+- [ ] 卡片上「上次上傳…／上傳到…」兩行更新；關掉「自動傳給 Claude」後隔天不再自動出現新檔
 
 v0.4.0（2026/12/05）：
 - [ ] 設定頁「每日自動備份」→「選擇備份資料夾」→ 選一個資料夾（例如 Dropbox 同步資料夾）→ 卡片顯示新位置 →「立即備份」→ 該資料夾出現 `ScreenTranslate-*.json`（模擬器選資料夾會讓 System UI ANR，所以只能實機驗）
@@ -133,6 +143,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.5.0 | 2026/12/06 | feat/log-upload | android-logkit 1.0.0 → 1.1.0；問題排查紀錄加「傳給 Claude」按鈕、上傳狀態與資料夾、「自動傳給 Claude」開關（沒有語音動作，APP 尚未實作 Agent API） | 倬要省掉「匯出 → 傳電腦 → 貼給 Claude」，Log 直接進備份資料夾由 Dropsync 同步 |
 | v0.4.0 | 2026/12/05 | feat/logkit-backup | 每日自動備份設定（不含 API key）、自選備份資料夾、立即備份、從備份檔還原；問題排查紀錄：App Log（無障礙服務與小圓點啟停、翻譯結果、引擎失敗、更新、當機與結束原因）＋診斷紀錄合併成一個匯出檔 | 倬要求每個 APP 都有每日自動備份（資料夾可自選）與一鍵匯出給 AI 排查的 Log |
 | v0.3.1 | 2026/11/09 | （本次） | 漫畫模式先快後準：快速譯文先顯示、視覺模型 15 秒時限（可調）、關閉即取消、結果快取；連線預熱；解析失敗診斷 | 診斷紀錄顯示漫畫模式等 MiniMax 9.7～60 秒且沒拿到譯文，Groq 只要約 1 秒 |
 | v0.3.0 | 2026/11/09 | `7c2ae34` | 新增診斷紀錄：每次翻譯的分段耗時、引擎呼叫、錯誤、tokens；「檢測所有引擎」；分享／存檔／複製摘要；結果標籤顯示分段耗時 | 倬實測一次翻譯要 8～15 秒，要一次匯出完整資訊給 AI 判斷慢在哪 |
@@ -146,6 +157,14 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026-12-06 — 電腦 A（家裡）
+- **完成**：v0.5.0（branch `feat/log-upload`，worktree `D:\dev\wt\APK-Translate-logkit`，從本機 `origin/main`（e1644da）切出，未 push）：HLog.java／HLogTest.kt 換成 android-logkit 1.1.0（專案沒有客製）；`MainActivity.kt` 的 `DiagCard` 加「傳給 Claude」主要按鈕（進行中顯示「整理中…」並停用）、上傳狀態與資料夾兩行、「自動傳給 Claude」開關，「分享 Log」改次要樣式；README、AGENTS 同步
+- **決定＋原因**：不做語音動作 `log_upload`：`AndroidManifest` 沒有 AgentProvider，`docs/agent-manifest.json` 是 `"status": "planned"` 規劃版；等實作 Agent API 時再加
+- **放棄＋原因**：無
+- **未完成**：模擬器驗證（主線做）；實機驗證（見「待實機驗證」v0.5.0）；push、合併、tag 由主線做。注意：這個 worktree 做事時 `git fetch` 失敗（Could not resolve host: github.com），分支是從本機既有的 `origin/main` 切的，主線合併前請先 fetch 確認沒有新 commit
+- **下一步**：主線模擬器驗證 → 合併 main → 推 `v0.5.0` tag（CI 檢查 tag 與 versionName 一致，versionCode 6）
+- **環境注意**：無新增環境變數；本機建置同上一筆
 
 ### 2026-12-05 — 電腦 A（家裡）
 - **完成**：v0.4.0（branch `feat/logkit-backup`，worktree `D:\dev\wt\APK-Translate-logkit`）：安裝 hoonsor-kit android-auto-backup 1.1.0、android-logkit 1.0.0；新增 `App.kt`（Application）、`SettingsBackup.kt`、`diag/DiagHLog.kt`；設定頁新增「每日自動備份」卡片，「診斷紀錄」卡片改成「問題排查紀錄」；記錄點加在無障礙服務、快速設定、更新、備份。`testDebugUnitTest` 與 `assembleDebug` 通過。
