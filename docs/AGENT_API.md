@@ -1,7 +1,8 @@
 # AGENT_API — 螢幕翻譯 語音動作規格
 
-> **狀態：全部「規劃中」**。v0.1.0 尚未實作 Hoonsor Agent API v1，預定 v0.5.0 實作（見 `PROJECT_STATUS.md`）。
-> 機器可讀版本：`docs/agent-manifest.json`（每個動作都有 `"status": "planned"`）。實作後 `describe` 的回傳必須與該檔完全相同，並用單元測試比對。
+> **狀態（v0.6.0 起）**：Agent API 已接上（`agent/AgentProvider`），目前只實作「浮動視窗開關」約定的 `overlay_list`、`overlay_set`（`external`，給 Hoonsor Launcher 儀表板用）；其餘動作仍是「規劃中」。
+> 機器可讀版本：`docs/agent-manifest.json`。已實作的動作沒有 `status` 欄位，且必須與 `describe` 完全相同（`AgentManifestTest` 比對，版本號除外）；還沒實作的動作保留在檔案裡並標 `"status": "planned"`，不出現在 `describe`。實作某個規劃動作時：拿掉它的 `status`、加進 `agent/AgentCatalog.kt`，兩邊要一致。
+> 規劃動作不能從 manifest 刪掉：最近一個正式版的 manifest 已有它們，`tools/agent_compat_check.py` 會當成刪除動作而擋下。
 > 動作清單要與 `docs/FEATURES.md` 的「語音」欄一致。
 
 ## 介面摘要（Hoonsor Agent API v1）
@@ -33,6 +34,8 @@
 
 | 動作 | 用途 | risk | 對應功能 | 狀態 |
 |---|---|---|---|---|
+| `overlay_list` | 列出浮動視窗與開關狀態（external） | read | F01、F02 | **已實作 v0.6.0** |
+| `overlay_set` | 開關浮動視窗（external） | reversible | F01、F02 | **已實作 v0.6.0** |
 | `screen_translate` | 翻譯目前畫面 | reversible | F03、F10 | 規劃中 |
 | `overlay_dismiss` | 關閉翻譯結果 | reversible | F06 | 規劃中 |
 | `bubble_set` | 顯示／隱藏小圓點 | reversible | F01、F02 | 規劃中 |
@@ -50,6 +53,34 @@
 ---
 
 ## 動作細節
+
+### 約定：浮動視窗開關（external，2026-12-18）
+
+給 Hoonsor Launcher 的「儀表板」一鍵開關各 App 的浮動視窗並顯示開或關。兩個動作的 describe 與 manifest 都有 `"external": true`：給其他 App 呼叫，語音總控不給 AI 看、使用說明書不收錄。api 仍是 1。
+
+- 浮動視窗代號：`bubble`＝翻譯小圓點（只用 a-z0-9_；之後新增浮動視窗就加在 `AgentCatalog.overlays` 後面）。
+- 開關走 `TranslatorAccessibilityService.setBubbleEnabled`，跟快速設定磚同一套邏輯與狀態（`prefs.bubbleEnabled`、Tile 會一起更新）。
+- 呼叫來自別的 App 的 Binder 執行緒：讀狀態與開關都 post 到主執行緒並等結果，最多 2 秒，逾時回 `INTERNAL`。
+- 「開著」看的是小圓點真的在畫面上（`isBubbleShown`），不是設定值；無障礙服務沒開時一律算關著。
+
+#### `overlay_list` — 列出浮動視窗（已實作）
+- **risk**：read；**參數**：`{}`
+- **回傳**：
+  ```json
+  {"ok":true,"summary":"翻譯小圓點開著","data":{"overlays":[
+    {"id":"bubble","title":"翻譯小圓點","on":true,"ready":true}
+  ]},"undo":null}
+  ```
+  無障礙服務沒開時：`on:false`、`ready:false`，並有 `reason`（說明要到無障礙設定開「螢幕翻譯（截圖與浮動按鈕）」、側載要先允許受限設定）；summary「翻譯小圓點關著，無障礙服務還沒開」。
+
+#### `overlay_set` — 開關浮動視窗（已實作）
+- **risk**：reversible
+- **參數**：`{"type":"object","properties":{"id":{"type":"string","enum":["bubble"]},"on":{"type":"boolean"}},"required":["id"]}`；`on` 不給＝切換。
+- **回傳**：`{ok:true, summary:"翻譯小圓點已打開", data:{id:"bubble", on:true}, undo:{action:"overlay_set", params:{id:"bubble", on:false}}}`；`data.on` 是執行後的真實狀態。
+- 已經是要求的狀態：直接成功（summary「翻譯小圓點本來就開著」），沒有改任何東西，所以 `undo` 是 null。
+- **錯誤**：`INVALID_PARAMS`（沒給 id、on 不是布林）、`NOT_FOUND`（未知 id）、`PERMISSION`（要打開但無障礙服務沒開，message 說要開什麼）、`INTERNAL`（小圓點沒顯示出來，`error.data.on` 是真實狀態；或主執行緒 2 秒內沒處理完）。
+- `dryRun:true`：只回會做什麼，不動小圓點。
+- 跟規劃中的 `bubble_set` 做同一件事：`bubble_set` 是給語音總控的，之後實作時共用同一個 `OverlayActions`。
 
 ### `screen_translate` — 翻譯目前畫面（規劃中）
 - **risk**：reversible

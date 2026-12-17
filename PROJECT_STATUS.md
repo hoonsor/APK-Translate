@@ -3,8 +3,8 @@
 - **目前版本**：v0.3.1（正式 Release，2026/11/10 倬實測同意後發布）
 - **狀態**：倬已安裝試用（2026/11/09 回報）：翻譯一次約 8～15 秒，太慢。v0.3.0 加入診斷紀錄，等倬匯出紀錄後分析
 - **目標機型**：OPPO Reno 14F（ColorOS）
-- **開發中**：v0.4.0（branch `feat/logkit-backup`，尚未合併、尚未打 tag）：每日自動備份＋自選備份資料夾、問題排查紀錄（HLog＋診斷紀錄合併匯出）
-- **最後更新**：2026/12/05（自動備份與問題排查紀錄）
+- **開發中**：v0.6.0（branch `feat/overlay-api`，尚未 commit、合併、打 tag）：Agent API 接上，先做給 Hoonsor Launcher 儀表板用的 `overlay_list`／`overlay_set`（開關翻譯小圓點）
+- **最後更新**：2026/12/18（Agent API：浮動視窗開關）
 - **下載**：正式版 [Releases](https://github.com/hoonsor/APK-Translate/releases)（`ScreenTranslate-vX.Y.Z.apk`）；測試版 `https://github.com/hoonsor/APK-Translate/releases/download/latest/ScreenTranslate-latest.apk`
 
 ## 發布與手機端更新
@@ -68,6 +68,14 @@
 - [ ] 模擬器驗證（主線統一做）
 - [ ] 實機驗證（見「待實機驗證」v0.5.0 段）
 
+### v0.6.0（Agent API：浮動視窗開關，給 Hoonsor Launcher 儀表板）
+- [x] 接上 Hoonsor Agent API：共用 SDK `tw/hoonsor/agent/HoonsorAgent.kt`（APK-VoiceHub 原檔）、`agent/AgentProvider`、Manifest 宣告 signature 權限與 provider（2026/12/18）
+- [x] `overlay_list`（read）、`overlay_set`（reversible），id `bubble`＝翻譯小圓點，`external: true`；開關走快速設定磚同一個 `setBubbleEnabled`，主執行緒執行、最多等 2 秒（2026/12/18）
+- [x] `docs/agent-manifest.json`：新動作放最前面；規劃中的動作保留並標 `status: planned`；移除最上層 `status`（2026/12/18）
+- [x] `tools/agent_compat_check.py`（APK-VoiceHub 原檔）＋CI 相容檢查步驟（checkout 改 fetch-depth 0）（2026/12/18）
+- [x] 單元測試：AgentManifestTest 6 項（manifest 已實作部分＝describe）、OverlayActionsTest 12 項（未知 id、權限、已是該狀態、切換、undo、逾時）（2026/12/18）
+- [ ] 實機驗證：從 Hoonsor Launcher 儀表板開關小圓點（見「待實機驗證」v0.6.0 段）
+
 ### 待規劃
 - [ ] 依實測調整對話框合併參數與字級
 - [ ] 譯文歷史紀錄（可複製）
@@ -77,6 +85,11 @@
 - [x] AGENTS.md、CLAUDE.md、docs/（FEATURES、DESIGN、AGENT_API、agent-manifest.json）、README 使用說明（2026/10/13）
 
 ## 待實機驗證（Reno 14F）
+
+v0.6.0（2026/12/18）：兩個 App 都要是共用簽章的 release 版（CI 的 latest 或正式 Release）；本機 debug 版簽章不同，拿不到 `tw.hoonsor.permission.AGENT`
+- [ ] 螢幕翻譯無障礙服務開著：Launcher 儀表板顯示「翻譯小圓點」開／關與快速設定磚一致；按一下 → 小圓點出現或消失，快速設定磚的狀態跟著變
+- [ ] 關掉螢幕翻譯的無障礙服務：儀表板顯示不能開（ready=false）與原因；按打開 → 顯示「無障礙服務還沒開」
+- [ ] 小圓點翻譯中、翻譯結果顯示中按關閉：小圓點與翻譯結果一起收掉，不閃退（問題排查紀錄有 `Agent execute overlay_set → OK`）
 
 v0.5.0（2026/12/06）：
 - [ ] 設定頁 › 問題排查紀錄 → 按「傳給 Claude」→ 顯示「已存成 ScreenTranslate-log-….txt」，備份資料夾（預設 `Documents/HoonsorBackup/ScreenTranslate/`）出現該檔，Dropsync 同步到 Dropbox 後電腦看得到
@@ -112,7 +125,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 1. ~~簽章檔與密碼在 repo 裡~~：v0.2.0 已改用共用簽章、檔案移出 repo。舊的 `screentranslate.jks` 仍在 git 歷史中（repo 公開），已不再使用。
 2. **API key 未加密**：存在一般 SharedPreferences（App 私有、`allowBackup=false`），未用 Keystore AES-GCM。
-3. 尚未實作標準必備項目：Hoonsor Agent API v1、備份四件套、健康檢查頁、LAB 版、JVM 單元測試。
+3. 尚未實作標準必備項目：Hoonsor Agent API v1 的語音動作（v0.6.0 只接上框架與 overlay_list／overlay_set）、備份四件套、健康檢查頁、LAB 版、JVM 單元測試。
 4. AI 預設值與倬的標準不同：標準是主力 MiniMax M3（`reasoning_split: true`）、備援 Groq、temperature 0.2；目前是主力 Groq（0.3）、MiniMax 備援（1.0）。原因見 AGENTS.md D6、D7；是否對齊原因待倬確認。
 5. APK 約 86 MB（內建英、日、韓 OCR 模型）。
 6. 依賴版本未集中到 `libs.versions.toml`；`versionCode` 未由版號推導（Gradle Wrapper 已於 v0.2.0 加入）。
@@ -134,8 +147,9 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.3.x | 加速（續） | 依新紀錄決定：MiniMax 為何沒譯文（改提示詞或換視覺模型，換預設模型先問倬）、Groq `reasoning_effort` 再調低、429 立即換備援、串流顯示 | 先看數據再改 |
 | v0.4.0 | 自動備份與問題排查紀錄 | 🟡 每日自動備份＋自選資料夾＋還原、HLog 與診斷紀錄合併匯出（2026/12/05，待驗證） | 倬要求全部 APP 統一有每日備份與可匯出的 Log |
 | v0.5.0 | 安全與穩定 | API key 改 Keystore AES-GCM；健康檢查頁（無障礙、受限設定、電池最佳化、ColorOS 自啟動／關聯啟動、立即測試）；AI 預設值是否對齊標準（先問倬） | 實機發現 ColorOS 問題時，有健康檢查頁才好引導 |
-| v0.6.0 | 備份（續） | 手動分享備份檔、匯入合併、匯入前自動備份可復原（v0.4.0 已有每日自動備份與取代式還原；API key 決定不備份） | Agent API 的 `backup_*` 動作依賴它 |
-| v0.7.0 | Agent API v1 | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
+| v0.6.0 | Agent API：浮動視窗開關 | 🟡 `overlay_list`／`overlay_set` 給 Hoonsor Launcher 儀表板（2026/12/18，待實機驗證）；原 v0.6.0、v0.7.0 往後順延一版 | Launcher 儀表板第一批要放翻譯小圓點 |
+| v0.7.0 | 備份（續） | 手動分享備份檔、匯入合併、匯入前自動備份可復原（v0.4.0 已有每日自動備份與取代式還原；API key 決定不備份） | Agent API 的 `backup_*` 動作依賴它 |
+| v0.8.0 | Agent API v1（其餘動作） | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
 | 之後 | 功能 | 譯文歷史（可複製）、選取區域翻譯、APK 瘦身（OCR 語言可選）、純邏輯 JVM 測試（OCR 合併、JSON 解析） | 依倬實際使用需求排序 |
 
 ## 版本歷程
@@ -143,6 +157,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.6.0 | 2026/12/18 | feat/overlay-api | 接上 Hoonsor Agent API（共用 SDK、AgentProvider、signature 權限）；新增 `overlay_list`、`overlay_set`（external，id `bubble`＝翻譯小圓點），走快速設定磚同一套開關；CI 加 Agent API 相容檢查 | Hoonsor Launcher 要做「儀表板」一鍵開關各 App 的浮動視窗並顯示開或關，第一批放螢幕翻譯的小圓點 |
 | v0.5.0 | 2026/12/06 | feat/log-upload | android-logkit 1.0.0 → 1.1.0；問題排查紀錄加「傳給 Claude」按鈕、上傳狀態與資料夾、「自動傳給 Claude」開關（沒有語音動作，APP 尚未實作 Agent API） | 倬要省掉「匯出 → 傳電腦 → 貼給 Claude」，Log 直接進備份資料夾由 Dropsync 同步 |
 | v0.4.0 | 2026/12/05 | feat/logkit-backup | 每日自動備份設定（不含 API key）、自選備份資料夾、立即備份、從備份檔還原；問題排查紀錄：App Log（無障礙服務與小圓點啟停、翻譯結果、引擎失敗、更新、當機與結束原因）＋診斷紀錄合併成一個匯出檔 | 倬要求每個 APP 都有每日自動備份（資料夾可自選）與一鍵匯出給 AI 排查的 Log |
 | v0.3.1 | 2026/11/09 | （本次） | 漫畫模式先快後準：快速譯文先顯示、視覺模型 15 秒時限（可調）、關閉即取消、結果快取；連線預熱；解析失敗診斷 | 診斷紀錄顯示漫畫模式等 MiniMax 9.7～60 秒且沒拿到譯文，Groq 只要約 1 秒 |
@@ -157,6 +172,27 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026-12-18 — 電腦 A（家裡）
+- **完成**：v0.6.0（branch `feat/overlay-api`，從 `origin/main` 9b9dd01 切出；**尚未 commit**，由主線檢查後 commit）。給 Hoonsor Launcher 儀表板用的 Agent API「浮動視窗開關」約定（2026-12-18，api 仍是 1）：
+  - `app/src/main/java/tw/hoonsor/agent/HoonsorAgent.kt`：APK-VoiceHub 原檔整份複製（SDK 1，沒改）
+  - `agent/AgentCatalog.kt`（describe 內容，純 Kotlin）、`agent/OverlayActions.kt`（overlay_list／overlay_set 邏輯＋`BubbleSwitch` 介面，JVM 可測）、`agent/AgentProvider.kt`（用無障礙服務實作 BubbleSwitch，post 到主執行緒最多等 2 秒；HLog 記動作名＋結果碼）
+  - Manifest：`tw.hoonsor.permission.AGENT`（signature）＋ provider `${applicationId}.agent`
+  - `docs/agent-manifest.json`、`docs/AGENT_API.md`、`tools/agent_compat_check.py`、CI 相容檢查步驟；版本 0.6.0（versionCode 7）
+  - 本機 `./gradlew :app:testDebugUnitTest :app:assembleDebug` 通過（新增 18 項測試）；`agent_compat_check.py --git-baseline` 對 v0.5.0 相容
+- **決定＋原因**：
+  - manifest 的規劃動作**保留**並標 `status: planned`，已實作的不標；測試只比對沒標 planned 的部分。原因：v0.5.0 tag 的 manifest 已有這些規劃動作，刪掉會被相容檢查當成刪除動作而擋下，也會讓語音總控說明書收錄檢查對不上
+  - 移除最上層 `"status": "planned"`：App 已經有 describe 了；沒有程式讀這個欄位（查過 APK-VoiceHub）
+  - 「開著」用 `isBubbleShown`（小圓點真的在畫面上），不是 `prefs.bubbleEnabled`：跟快速設定磚一致；服務沒開時一律算關著
+  - 已經是要求的狀態直接成功、`undo` 為 null（沒改東西，不該給「相反」的復原，否則復原會把使用者原本的狀態改掉）
+  - 服務沒開時要求「關閉」回成功（本來就關著）；要求「打開」或切換回 `PERMISSION`
+  - 打開後小圓點沒出現（addView 失敗）回 `INTERNAL`，`error.data.on` 帶真實狀態
+  - 沒做 `log_upload`：這次範圍只有浮動視窗約定；HLog 1.1.0 的 `upload()` 已在，之後要加只要在 AgentCatalog 加一個動作
+  - 版號 v0.6.0：原路線的 v0.6.0（備份續）、v0.7.0（Agent API v1 其餘動作）往後順延一版
+- **放棄＋原因**：把開關邏輯寫在 Provider 裡直接呼叫服務（不好測，改成 `BubbleSwitch` 介面＋假實作測試）；在 SDK 加 `external` 參數（共用 SDK 不能在 APP 裡改，改在產生的 JSONObject 上 `.put("external", true)`）
+- **未完成**：實機驗證（見「待實機驗證」v0.6.0）；語音總控的 `manual_coverage_check.py` 若還沒支援 `external`，會把這兩個動作列為「說明書未收錄」（另一個代理正在改 APK-VoiceHub 協定與工具，需主線確認）；commit、push、合併、tag 由主線做
+- **下一步**：主線 review diff → commit → 推 main 讓 CI 出 latest → Launcher 儀表板接上後實機驗證 → 推 `v0.6.0` tag（先問倬）
+- **環境注意**：無新增環境變數；CI checkout 改 `fetch-depth: 0`（相容檢查要讀 tag）
 
 ### 2026-12-06 — 電腦 A（家裡）
 - **完成**：v0.5.0（branch `feat/log-upload`，worktree `D:\dev\wt\APK-Translate-logkit`，從本機 `origin/main`（e1644da）切出，未 push）：HLog.java／HLogTest.kt 換成 android-logkit 1.1.0（專案沒有客製）；`MainActivity.kt` 的 `DiagCard` 加「傳給 Claude」主要按鈕（進行中顯示「整理中…」並停用）、上傳狀態與資料夾兩行、「自動傳給 Claude」開關，「分享 Log」改次要樣式；README、AGENTS 同步
