@@ -2,10 +2,55 @@
   "api": 1,
   "app": "螢幕翻譯",
   "package": "com.hoonsor.screentranslate",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "點一下浮動小圓點，把手機畫面上的外文（英文漫畫、網頁）翻成繁體中文並蓋在原文位置。",
-  "status": "planned",
   "actions": [
+    {
+      "name": "overlay_list",
+      "title": "列出浮動視窗",
+      "description": "列出螢幕翻譯的浮動視窗（目前只有翻譯小圓點）、現在開或關、能不能開；不能開時說明要先開哪個權限。只查詢，不會改變任何東西。",
+      "risk": "read",
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "examples": [
+        "翻譯小圓點有開嗎",
+        "螢幕翻譯的浮動視窗現在怎樣"
+      ],
+      "external": true
+    },
+    {
+      "name": "overlay_set",
+      "title": "開關浮動視窗",
+      "description": "打開或關閉螢幕翻譯的浮動視窗（等同快速設定面板的開關）；不給 on 就切換。需要螢幕翻譯的無障礙服務已開啟。",
+      "risk": "reversible",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "bubble"
+            ],
+            "description": "浮動視窗代號：bubble＝翻譯小圓點"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "true＝打開、false＝關閉；不給＝切換"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "examples": [
+        "打開翻譯小圓點",
+        "把翻譯小圓點關掉",
+        "切換翻譯小圓點"
+      ],
+      "external": true
+    },
     {
       "name": "screen_translate",
       "title": "翻譯目前畫面",

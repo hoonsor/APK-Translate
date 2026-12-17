@@ -9,6 +9,12 @@
     <!-- 每日自動備份：開機後保留排程 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Hoonsor Agent API（語音總控 docs/AGENT_PROTOCOL.md）：只有同一把共用簽章 hoonsor-release.jks 的 App 能呼叫 -->
+    <permission
+        android:name="tw.hoonsor.permission.AGENT"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="tw.hoonsor.permission.AGENT" />
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -82,5 +88,16 @@
             android:authorities="${applicationId}.hlog"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- Hoonsor Agent API：目前只有 overlay_list、overlay_set（給 Hoonsor Launcher 儀表板開關翻譯小圓點） -->
+        <provider
+            android:name=".agent.AgentProvider"
+            android:authorities="${applicationId}.agent"
+            android:exported="true"
+            android:permission="tw.hoonsor.permission.AGENT">
+            <intent-filter>
+                <action android:name="tw.hoonsor.agent.PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>

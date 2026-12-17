@@ -80,6 +80,9 @@ app/src/main/java/com/hoonsor/screentranslate/
  └── SettingsBackup.kt                  # 設定備份 JSON（不含 *_key、依 key 排序可重現）＋ScreenTranslateBackupSource
 app/src/main/java/tw/hoonsor/backup/    # hoonsor-kit android-auto-backup 1.1.0（不要在這裡改，改模組庫）
 app/src/main/java/tw/hoonsor/log/       # hoonsor-kit android-logkit 1.1.0（不要在這裡改，改模組庫）
+app/src/main/java/tw/hoonsor/agent/     # Hoonsor Agent SDK（APK-VoiceHub 原檔，不要在這裡改）
+app/src/main/java/.../agent/            # Agent API（v0.6.0）：AgentCatalog（describe）、OverlayActions（overlay_list／set 邏輯，JVM 測試）、AgentProvider（主執行緒開關小圓點）
+tools/agent_compat_check.py             # Agent API 相容檢查（APK-VoiceHub 原檔），CI 第一步會跑
 app/src/main/res/xml/accessibility_service_config.xml  # canTakeScreenshot、canPerformGestures
 app/src/main/AndroidManifest.xml
 .github/workflows/build.yml
@@ -216,6 +219,12 @@ docs/                                   # FEATURES、DESIGN、AGENT_API、agent-
 - 刪除功能或改變小圓點／疊加層的操作手勢。
 - 新增會把畫面內容送到新服務的功能。
 - 推 `vX.Y.Z` tag 建立正式 Release。
+
+**Agent API（v0.6.0 起）**
+- `docs/agent-manifest.json` 裡沒標 `"status": "planned"` 的動作必須與 `AgentCatalog.describe` 一致（`AgentManifestTest`）；規劃動作不能刪（相容檢查會擋）。
+- 碰小圓點、疊加層（WindowManager）的動作一律在主執行緒做（`AgentProvider.onMain`，最多等 2 秒）。
+- `overlay_list`／`overlay_set` 是 `external`（給 Hoonsor Launcher 儀表板），語音總控不給 AI 看；改它們的回傳格式前先確認 Launcher 那邊。
+- Agent API 只有共用簽章的 App 拿得到權限：本機 debug 版（debug 簽章）不能跟 Launcher 互通，要測就用 CI 的 latest。
 
 **Never**
 - 不在程式碼、文件、commit 裡寫任何 API key 或密碼。
