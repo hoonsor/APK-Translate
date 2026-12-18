@@ -3,8 +3,8 @@
 - **目前版本**：v0.3.1（正式 Release，2026/11/10 倬實測同意後發布）
 - **狀態**：倬已安裝試用（2026/11/09 回報）：翻譯一次約 8～15 秒，太慢。v0.3.0 加入診斷紀錄，等倬匯出紀錄後分析
 - **目標機型**：OPPO Reno 14F（ColorOS）
-- **開發中**：v0.6.0（branch `feat/overlay-api`，尚未 commit、合併、打 tag）：Agent API 接上，先做給 Hoonsor Launcher 儀表板用的 `overlay_list`／`overlay_set`（開關翻譯小圓點）
-- **最後更新**：2026/12/18（Agent API：浮動視窗開關）
+- **開發中**：v0.7.0（2026/12/19 合併進 main，合併前快照 tag `pre-merge-v0.7.0`，正式版 tag 未打）：android-auto-backup 1.2.0，桌面儀表板一鍵備份。v0.6.0（Agent API `overlay_list`／`overlay_set`，開關翻譯小圓點）已在 main
+- **最後更新**：2026/12/19（桌面儀表板一鍵備份）
 - **下載**：正式版 [Releases](https://github.com/hoonsor/APK-Translate/releases)（`ScreenTranslate-vX.Y.Z.apk`）；測試版 `https://github.com/hoonsor/APK-Translate/releases/download/latest/ScreenTranslate-latest.apk`
 
 ## 發布與手機端更新
@@ -148,8 +148,9 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.4.0 | 自動備份與問題排查紀錄 | 🟡 每日自動備份＋自選資料夾＋還原、HLog 與診斷紀錄合併匯出（2026/12/05，待驗證） | 倬要求全部 APP 統一有每日備份與可匯出的 Log |
 | v0.5.0 | 安全與穩定 | API key 改 Keystore AES-GCM；健康檢查頁（無障礙、受限設定、電池最佳化、ColorOS 自啟動／關聯啟動、立即測試）；AI 預設值是否對齊標準（先問倬） | 實機發現 ColorOS 問題時，有健康檢查頁才好引導 |
 | v0.6.0 | Agent API：浮動視窗開關 | 🟡 `overlay_list`／`overlay_set` 給 Hoonsor Launcher 儀表板（2026/12/18，待實機驗證）；原 v0.6.0、v0.7.0 往後順延一版 | Launcher 儀表板第一批要放翻譯小圓點 |
-| v0.7.0 | 備份（續） | 手動分享備份檔、匯入合併、匯入前自動備份可復原（v0.4.0 已有每日自動備份與取代式還原；API key 決定不備份） | Agent API 的 `backup_*` 動作依賴它 |
-| v0.8.0 | Agent API v1（其餘動作） | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
+| v0.7.0 | 桌面儀表板一鍵備份 | 🟡 android-auto-backup 1.2.0 的 `BackupTriggerProvider`（2026/12/19，待實機驗證）；原 v0.7.0、v0.8.0 往後順延一版 | Launcher 儀表板要一鍵叫倬所有自己的 App 備份 |
+| v0.8.0 | 備份（續） | 手動分享備份檔、匯入合併、匯入前自動備份可復原（v0.4.0 已有每日自動備份與取代式還原；API key 決定不備份） | Agent API 的 `backup_*` 動作依賴它 |
+| v0.9.0 | Agent API v1（其餘動作） | `describe`／`execute`／`health`、API 測試台；動作依 `docs/AGENT_API.md` | 讓未來的「AI 大腦 APP」能用語音呼叫 |
 | 之後 | 功能 | 譯文歷史（可複製）、選取區域翻譯、APK 瘦身（OCR 語言可選）、純邏輯 JVM 測試（OCR 合併、JSON 解析） | 依倬實際使用需求排序 |
 
 ## 版本歷程
@@ -157,6 +158,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.7.0 | 2026/12/19 | feat/v0.7.0-backup-trigger | android-auto-backup 1.1.0→1.2.0：新增 `tw.hoonsor.backup.BackupTriggerProvider`，Manifest 登記 `${applicationId}.hoonsorbackup`（signature 權限 tw.hoonsor.permission.AGENT），同簽章 App 用 `ContentResolver.call` 的 `run`／`status` 叫它立即備份、回報狀態；versionCode 8 | Hoonsor Launcher（108 號）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.6.0 | 2026/12/18 | feat/overlay-api | 接上 Hoonsor Agent API（共用 SDK、AgentProvider、signature 權限）；新增 `overlay_list`、`overlay_set`（external，id `bubble`＝翻譯小圓點），走快速設定磚同一套開關；CI 加 Agent API 相容檢查 | Hoonsor Launcher 要做「儀表板」一鍵開關各 App 的浮動視窗並顯示開或關，第一批放螢幕翻譯的小圓點 |
 | v0.5.0 | 2026/12/06 | feat/log-upload | android-logkit 1.0.0 → 1.1.0；問題排查紀錄加「傳給 Claude」按鈕、上傳狀態與資料夾、「自動傳給 Claude」開關（沒有語音動作，APP 尚未實作 Agent API） | 倬要省掉「匯出 → 傳電腦 → 貼給 Claude」，Log 直接進備份資料夾由 Dropsync 同步 |
 | v0.4.0 | 2026/12/05 | feat/logkit-backup | 每日自動備份設定（不含 API key）、自選備份資料夾、立即備份、從備份檔還原；問題排查紀錄：App Log（無障礙服務與小圓點啟停、翻譯結果、引擎失敗、更新、當機與結束原因）＋診斷紀錄合併成一個匯出檔 | 倬要求每個 APP 都有每日自動備份（資料夾可自選）與一鍵匯出給 AI 排查的 Log |
@@ -172,6 +174,15 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026-12-19 — 電腦 A（家裡）
+- **完成**：v0.7.0（versionCode 8）。用 `kit-add.ps1 android-auto-backup -Update` 升到 1.2.0（只新增 `BackupTriggerProvider.java`；`AutoBackup.java`、`BackupJobService.java` 與 1.1.0 相同，沒有略過的檔）；Manifest 加 provider `${applicationId}.hoonsorbackup`（exported、permission `tw.hoonsor.permission.AGENT`、action `tw.hoonsor.backup.TRIGGER`）；AGENT 權限 v0.6.0 已宣告，沒另外加；README「自動備份」段落與「最新更新」補一句；AGENTS.md 模組版本改 1.2.0；版本規劃表插入 v0.7.0，原 v0.7.0、v0.8.0 順延成 v0.8.0、v0.9.0
+- **決定＋原因**：照模組 README 的寫法、不改模組檔（唯一來源在 44 號共用模組庫）；Agent API 動作沒變，`docs/agent-manifest.json` 不動
+- **放棄**：無
+- **驗證**：本機 `:app:testDebugUnitTest`（64 項全過）、`:app:assembleRelease`、`:app:assembleDebug` 過；合併後的 manifest 有 `com.hoonsor.screentranslate.hoonsorbackup`
+- **未驗**：實機（Hoonsor Launcher 儀表板呼叫 run／status、備份資料夾多一份 `ScreenTranslate-….json`）；要等儀表板接上後在手機按「一鍵備份」確認
+- **下一步**：實機驗證後再決定是否打正式版 tag `v0.7.0`；其餘照版本規劃表
+- **環境**：無新增環境變數或套件
 
 ### 2026-12-18 — 電腦 A（家裡）
 - **完成**：v0.6.0（branch `feat/overlay-api`，從 `origin/main` 9b9dd01 切出；**尚未 commit**，由主線檢查後 commit）。給 Hoonsor Launcher 儀表板用的 Agent API「浮動視窗開關」約定（2026-12-18，api 仍是 1）：

@@ -78,7 +78,7 @@ app/src/main/java/com/hoonsor/screentranslate/
       └── DiagHLog.kt                   # 每筆診斷事件 → HLog 一行摘要（不含原文譯文，純 Kotlin 有測試）
  ├── App.kt                             # Application（v0.4.0）：HLog.init、AutoBackup.logger、DiagLog.init、addSection、ensureScheduled
  └── SettingsBackup.kt                  # 設定備份 JSON（不含 *_key、依 key 排序可重現）＋ScreenTranslateBackupSource
-app/src/main/java/tw/hoonsor/backup/    # hoonsor-kit android-auto-backup 1.1.0（不要在這裡改，改模組庫）
+app/src/main/java/tw/hoonsor/backup/    # hoonsor-kit android-auto-backup 1.2.0（不要在這裡改，改模組庫；BackupTriggerProvider 給桌面儀表板一鍵備份）
 app/src/main/java/tw/hoonsor/log/       # hoonsor-kit android-logkit 1.1.0（不要在這裡改，改模組庫）
 app/src/main/java/tw/hoonsor/agent/     # Hoonsor Agent SDK（APK-VoiceHub 原檔，不要在這裡改）
 app/src/main/java/.../agent/            # Agent API（v0.6.0）：AgentCatalog（describe）、OverlayActions（overlay_list／set 邏輯，JVM 測試）、AgentProvider（主執行緒開關小圓點）
