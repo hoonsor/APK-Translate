@@ -158,6 +158,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.8.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.7.0 | 2026/12/19 | feat/v0.7.0-backup-trigger | android-auto-backup 1.1.0→1.2.0：新增 `tw.hoonsor.backup.BackupTriggerProvider`，Manifest 登記 `${applicationId}.hoonsorbackup`（signature 權限 tw.hoonsor.permission.AGENT），同簽章 App 用 `ContentResolver.call` 的 `run`／`status` 叫它立即備份、回報狀態；versionCode 8 | Hoonsor Launcher（108 號）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.6.0 | 2026/12/18 | feat/overlay-api | 接上 Hoonsor Agent API（共用 SDK、AgentProvider、signature 權限）；新增 `overlay_list`、`overlay_set`（external，id `bubble`＝翻譯小圓點），走快速設定磚同一套開關；CI 加 Agent API 相容檢查 | Hoonsor Launcher 要做「儀表板」一鍵開關各 App 的浮動視窗並顯示開或關，第一批放螢幕翻譯的小圓點 |
 | v0.5.0 | 2026/12/06 | feat/log-upload | android-logkit 1.0.0 → 1.1.0；問題排查紀錄加「傳給 Claude」按鈕、上傳狀態與資料夾、「自動傳給 Claude」開關（沒有語音動作，APP 尚未實作 Agent API） | 倬要省掉「匯出 → 傳電腦 → 貼給 Claude」，Log 直接進備份資料夾由 Dropsync 同步 |
@@ -174,6 +175,13 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026-12-24／電腦 A（v0.8.0 共用模組升級，由 108 號桌面對話處理）
+- 完成：共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾
+- 決定＋原因：次版本號＋1，沿用上次升模組的做法
+- 驗證：本機單元測試 64 項全過、正式版編譯通過（版號調整前跑的，版號改後由 CI 再跑）；桌面叫它換位置的流程用待辦在模擬器驗過，這個 App 本身沒個別實測
+- 未完成／下一步：實機確認：桌面設定 › App 備份位置，選統一資料夾、勾選這個 App、按「改到統一資料夾」，這一列變成 ✓
+- 環境：用工作樹從 origin/main 開 kit/backup-1.3.0 分支合併，沒動到其他分支；合併前標籤 pre-merge-v0.8.0
 
 ### 2026-12-19 — 電腦 A（家裡）
 - **完成**：v0.7.0（versionCode 8）。用 `kit-add.ps1 android-auto-backup -Update` 升到 1.2.0（只新增 `BackupTriggerProvider.java`；`AutoBackup.java`、`BackupJobService.java` 與 1.1.0 相同，沒有略過的檔）；Manifest 加 provider `${applicationId}.hoonsorbackup`（exported、permission `tw.hoonsor.permission.AGENT`、action `tw.hoonsor.backup.TRIGGER`）；AGENT 權限 v0.6.0 已宣告，沒另外加；README「自動備份」段落與「最新更新」補一句；AGENTS.md 模組版本改 1.2.0；版本規劃表插入 v0.7.0，原 v0.7.0、v0.8.0 順延成 v0.8.0、v0.9.0
