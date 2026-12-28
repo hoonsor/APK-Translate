@@ -783,7 +783,7 @@ private fun BackupCard(tick: Int) {
             AutoBackup.setEnabled(context, it)
         }
         Text(
-            "備份到 $folder，可用 Dropsync 同步到 Dropbox。內容沒變就不另存，只留最近 ${AutoBackup.KEEP} 份；API key 不備份（換手機後要重新填）。",
+            "備份到 $folder，可用 Dropsync 同步到 Dropbox。內容沒變就不另存，${AutoBackup.KEEP_RULE}；API key 不備份（換手機後要重新填）。",
             color = TextLo, fontSize = 13.sp, lineHeight = 19.sp,
         )
         Text(status, color = TextHi, fontSize = 14.sp)

@@ -158,6 +158,7 @@ v0.1.0 全部項目都還沒實機確認：
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.8.1 | 2026-12-28 | — | 共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份 | 倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在 |
 | v0.8.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.7.0 | 2026/12/19 | feat/v0.7.0-backup-trigger | android-auto-backup 1.1.0→1.2.0：新增 `tw.hoonsor.backup.BackupTriggerProvider`，Manifest 登記 `${applicationId}.hoonsorbackup`（signature 權限 tw.hoonsor.permission.AGENT），同簽章 App 用 `ContentResolver.call` 的 `run`／`status` 叫它立即備份、回報狀態；versionCode 8 | Hoonsor Launcher（108 號）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.6.0 | 2026/12/18 | feat/overlay-api | 接上 Hoonsor Agent API（共用 SDK、AgentProvider、signature 權限）；新增 `overlay_list`、`overlay_set`（external，id `bubble`＝翻譯小圓點），走快速設定磚同一套開關；CI 加 Agent API 相容檢查 | Hoonsor Launcher 要做「儀表板」一鍵開關各 App 的浮動視窗並顯示開或關，第一批放螢幕翻譯的小圓點 |
@@ -175,6 +176,13 @@ v0.1.0 全部項目都還沒實機確認：
 | v0.1.0 | 2026/10/13 | （本次） | 補齊交接文件與使用說明（不改程式） | 讓其他 AI 不看對話紀錄也能接手，並為 AI 大腦 APP 規劃語音動作 |
 
 ## 交接紀錄
+
+### 2026/12/28／電腦 A（v0.8.1 備份模組 1.4.0）
+- 完成：共用模組 android-auto-backup 1.4.0：上一份備份檔不見時會重存（不再假成功）、備份資料夾被刪會重建、超過 7 天的舊備份自動刪但至少留最新 3 份。
+- 原因：倬 2026-12-28 清空統一備份資料夾後按桌面一鍵備份，顯示 15 個完成但資料夾只有 5 個 App 有檔案：舊模組只比內容雜湊、不檢查上一份還在不在。
+- 決定：清除規則是倬選的「超過 7 天就刪，至少留最新 3 份」（上限仍是 7 份）；不全刪是因為很少改資料的 App 會一份都不剩。
+- 驗證：模擬器（桌面 debug 版）重現舊版假成功，1.4.0 在「資料夾清空／子資料夾被刪／選的資料夾整個被刪」都會重存，過期清除只動自己的檔；單元測試與編譯由 CI 跑。未驗證：OPPO 實機。
+- 下一步：倬更新後在桌面按一次一鍵備份，確認每個 App 的子資料夾都有檔案。
 
 ### 2026-12-24／電腦 A（v0.8.0 共用模組升級，由 108 號桌面對話處理）
 - 完成：共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾

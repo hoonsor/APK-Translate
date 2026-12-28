@@ -208,7 +208,7 @@ v0.2.0 起，正式版由 GitHub Actions 編譯、用共用金鑰 `hoonsor-relea
 ## 💾 自動備份與備份資料夾（v0.4.0 起）
 
 設定頁「每日自動備份」卡片：
-- **每天自動備份設定**（預設開）：每天一次把設定存成 `ScreenTranslate-年月日-時分.json`，預設放在手機的 `Documents/HoonsorBackup/ScreenTranslate/`，用 Dropsync 同步到 Dropbox。內容沒變就不另存，只留最近 7 份。
+- **每天自動備份設定**（預設開）：每天一次把設定存成 `ScreenTranslate-年月日-時分.json`，預設放在手機的 `Documents/HoonsorBackup/ScreenTranslate/`，用 Dropsync 同步到 Dropbox。內容沒變就不另存，超過 7 天自動刪、至少留最新 3 份。
 - **備份內容**：浮動按鈕、翻譯模式、原文語言、各引擎網址／模型／參數、診斷紀錄開關等全部設定。**API key 不備份**（換手機要重新填，建議另外記在密碼管理器）。
 - **立即備份**：馬上備份一次（ColorOS 可能延後背景工作，可手動補）。
 - **從備份檔還原**：選一個備份檔 → 確認 → 設定換成備份檔的內容，API key 不受影響。
